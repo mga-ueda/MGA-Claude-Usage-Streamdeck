@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144" font-family="Segoe UI, -apple-system, Helvetica Neue, Arial, sans-serif"><rect width="144" height="144" fill="#1c1613"/>
+<circle cx="72" cy="72" r="58" fill="none" stroke="#42332b" stroke-width="12"/>
+<circle cx="72" cy="72" r="58" fill="none" stroke="#ef6638" stroke-width="12" stroke-linecap="round" stroke-dasharray="29.15 364.42" transform="rotate(-90 72 72)"/>
+<circle cx="72" cy="72" r="40" fill="none" stroke="#42332b" stroke-width="12"/>
+<circle cx="72" cy="72" r="40" fill="none" stroke="#ef6638" stroke-width="12" stroke-linecap="round" stroke-dasharray="52.78 251.33" transform="rotate(-90 72 72)"/><text x="72" y="67" font-size="26" font-weight="800" text-anchor="middle" fill="#ef6638">8</text><text x="72" y="92" font-size="26" font-weight="800" text-anchor="middle" fill="#ef6638">21</text></svg>

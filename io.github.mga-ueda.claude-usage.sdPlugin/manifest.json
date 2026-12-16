@@ -1,0 +1,45 @@
+{
+	"$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+	"Name": "MGA Claude Usage",
+	"Version": "0.1.0.0",
+	"Author": "mga-ueda",
+	"Description": "MGA Claude Usage shows Claude Code usage limits (5-hour session and weekly) on one key.",
+	"UUID": "io.github.mga-ueda.claude-usage",
+	"SDKVersion": 2,
+	"CodePath": "bin/plugin.js",
+	"Icon": "imgs/plugin-icon",
+	"Category": "MGA Claude Usage",
+	"CategoryIcon": "imgs/plugin-icon",
+	"Nodejs": {
+		"Version": "24"
+	},
+	"Software": {
+		"MinimumVersion": "7.1"
+	},
+	"OS": [
+		{
+			"Platform": "windows",
+			"MinimumVersion": "10"
+		},
+		{
+			"Platform": "mac",
+			"MinimumVersion": "12"
+		}
+	],
+	"Actions": [
+		{
+			"UUID": "io.github.mga-ueda.claude-usage.usage",
+			"Name": "Usage",
+			"Tooltip": "Claude Code 5-hour and weekly usage (%)",
+			"Icon": "imgs/action-icon",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/key"
+				}
+			]
+		}
+	]
+}
