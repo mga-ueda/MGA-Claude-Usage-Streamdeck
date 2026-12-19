@@ -17,6 +17,13 @@ const CLIENT_ID = "9d1c250a-e61b-44d9-88ed-5944d1962f5e";
 const UA = "claude-code/2.0.31";
 const REFRESH_COOLDOWN_MS = 5 * 60_000;
 
+/** Thrown on HTTP 429; retryAfterMs is 0 when the server gave no usable Retry-After. */
+export class RateLimited extends Error {
+	constructor(public retryAfterMs: number) {
+		super("HTTP 429");
+	}
+}
+
 type Cred = { token?: string; expired: boolean };
 let lastRefreshFail = 0;
 let refreshing: Promise<Cred | null> | undefined;
@@ -143,6 +150,7 @@ export async function fetchUsage(): Promise<Usage> {
 		if (r?.token && r.token !== cred.token) res = await get(r.token);
 	}
 	if (res.status === 401 || res.status === 403) throw new Error("AUTH");
+	if (res.status === 429) throw new RateLimited((Number(res.headers.get("retry-after")) || 0) * 1000);
 	if (!res.ok) throw new Error(`HTTP ${res.status}`);
 	const j: any = await res.json();
 	const reset = Date.parse(j?.five_hour?.resets_at ?? "");

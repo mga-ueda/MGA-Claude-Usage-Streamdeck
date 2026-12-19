@@ -1,36 +1,66 @@
 import streamDeck, { action, KeyAction, SingletonAction, WillAppearEvent, WillDisappearEvent, KeyDownEvent } from "@elgato/streamdeck";
-import { fetchUsage, Usage } from "./usage";
+import { fetchUsage, RateLimited, Usage } from "./usage";
 import { renderMessage, renderUsage, toDataUrl } from "./render";
 
-const REFRESH_MS = 5 * 60 * 1000;
+const REFRESH_MS = 5 * 60 * 1000; // periodic refresh
+const MIN_GAP_MS = 60 * 1000; // never hit the API more often than this (appear / page switches)
+const MIN_GAP_PRESS_MS = 10 * 1000; // ...except a key press, which may go a bit sooner
+const BACKOFF_START_MS = 5 * 60 * 1000; // after a 429
+const BACKOFF_MAX_MS = 30 * 60 * 1000;
 
 const keys = new Map<string, KeyAction<any>>();
 let timer: NodeJS.Timeout | undefined;
 let inflight: Promise<void> | undefined;
 
-/** Fetch once, then repaint every visible key. */
-function refresh(): Promise<void> {
-	inflight ??= doRefresh().finally(() => (inflight = undefined));
+let lastGood: Usage | undefined; // keep showing this when a fetch fails
+let lastErr = "";
+let lastAttempt = 0;
+let blockedUntil = 0; // no requests before this time (rate limit backoff)
+let backoffMs = 0;
+
+function currentSvg(): string {
+	// Login problems are actionable, so they replace the numbers. Anything else keeps the last good numbers.
+	if (lastErr === "NOLOGIN") return renderMessage("No login", "Run claude /login");
+	if (lastErr === "AUTH") return renderMessage("Re-login", "Open Claude Code");
+	if (lastGood) return renderUsage(lastGood);
+	if (lastErr === "HTTP 429") return renderMessage("Busy", "Rate limited");
+	return renderMessage("Error", lastErr.slice(0, 18));
+}
+
+function paint(): Promise<unknown> {
+	const url = toDataUrl(currentSvg());
+	return Promise.all([...keys.values()].map((key) => key.setImage(url)));
+}
+
+/** Fetch at most once per MIN_GAP_MS (and not at all while backing off), then repaint every visible key. */
+function refresh(pressed = false): Promise<void> {
+	inflight ??= doRefresh(pressed).finally(() => (inflight = undefined));
 	return inflight;
 }
 
-async function doRefresh(): Promise<void> {
-	let usage: Usage | undefined;
-	let err = "";
-	try {
-		usage = await fetchUsage();
-	} catch (e) {
-		err = e instanceof Error ? e.message : String(e);
-		streamDeck.logger.error(`fetch failed: ${err}`);
+async function doRefresh(pressed: boolean): Promise<void> {
+	const now = Date.now();
+	const gap = pressed ? MIN_GAP_PRESS_MS : MIN_GAP_MS;
+	if (now < blockedUntil || (lastAttempt && now - lastAttempt < gap)) {
+		await paint();
+		return;
 	}
-	const svg = usage
-		? renderUsage(usage)
-		: err === "NOLOGIN"
-			? renderMessage("No login", "Run claude /login")
-			: err === "AUTH"
-				? renderMessage("Re-login", "Open Claude Code")
-				: renderMessage("Error", err.slice(0, 18));
-	await Promise.all([...keys.values()].map((key) => key.setImage(toDataUrl(svg))));
+	lastAttempt = now;
+	try {
+		lastGood = await fetchUsage();
+		lastErr = "";
+		backoffMs = 0;
+	} catch (e) {
+		lastErr = e instanceof Error ? e.message : String(e);
+		if (e instanceof RateLimited) {
+			backoffMs = backoffMs ? Math.min(backoffMs * 2, BACKOFF_MAX_MS) : BACKOFF_START_MS;
+			blockedUntil = Date.now() + Math.max(backoffMs, e.retryAfterMs);
+			streamDeck.logger.warn(`rate limited; pausing for ${Math.round((blockedUntil - Date.now()) / 60000)} min`);
+		} else {
+			streamDeck.logger.error(`fetch failed: ${lastErr}`);
+		}
+	}
+	await paint();
 }
 
 @action({ UUID: "io.github.mga-ueda.claude-usage.usage" })
@@ -50,7 +80,7 @@ class UsageKey extends SingletonAction {
 	}
 
 	override onKeyDown(_ev: KeyDownEvent): void {
-		void refresh();
+		void refresh(true);
 	}
 }
 

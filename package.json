@@ -1,6 +1,6 @@
 {
 	"name": "mga-claude-usage-streamdeck",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"private": true,
 	"description": "Stream Deck plugin showing Claude Code usage limits on one key",
 	"license": "MIT",

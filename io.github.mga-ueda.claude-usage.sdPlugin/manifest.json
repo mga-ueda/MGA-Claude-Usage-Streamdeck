@@ -1,7 +1,7 @@
 {
 	"$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
 	"Name": "MGA Claude Usage",
-	"Version": "0.1.0.0",
+	"Version": "0.1.1.0",
 	"Author": "mga-ueda",
 	"Description": "MGA Claude Usage shows Claude Code usage limits (5-hour session and weekly) on one key.",
 	"UUID": "io.github.mga-ueda.claude-usage",
